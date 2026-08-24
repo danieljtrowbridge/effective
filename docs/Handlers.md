@@ -32,7 +32,7 @@ echo = do str <- getLine
             _  -> do putStrLn str
                      echo
 
-teletypeIO :: Handler '[GetLine, PutStrLn] '[Alg IO] '[] a a
+teletypeIO :: Handler '[GetLine, PutStrLn] '[Alg IO] '[] a a Monad
 teletypeIO = interpret $
   (\(GetLine k)     -> do x <- io Prelude.getLine; return (k x)) :%
   (\(PutStrLn xs k) -> do io (Prelude.putStrLn xs); return k)    :% emptyCase
@@ -101,8 +101,8 @@ implied (because the constraints are not ordered), and nor is the list necessari
 
 The `ticker` and `unticker` handlers have the following types:
 ```haskell ignore
-ticker   :: Handler '[Tick] '[] '[StateT Int] a (a, Int)
-unticker :: Handler '[Tick] '[] '[]           a a
+ticker   :: Handler '[Tick] '[] '[StateT Int] a (a, Int) Monad
+unticker :: Handler '[Tick] '[] '[]           a a        Monad
 ```
 Here is what the different parameters mean for the `ticker` handler:
 ```haskell ignore
@@ -111,6 +111,7 @@ ticker   :: Handler '[Tick]         -- input effects
                     '[StateT Int]   -- transformers
                     a               -- input type
                     (a, Int)        -- output type
+                    Monad           -- carrier constraints
 ```
 
 The signature of the handler tells us how it behaves:
@@ -120,11 +121,13 @@ The signature of the handler tells us how it behaves:
   In `ticker` the output effects are empty.
 * **Transformers**: The transformer are used to provide semantics to the input effects.
   In `ticker` there is only one transformer `StateT Int`. The transformer
-  list is applied to a monad `m` using `Apply`, so that
+  list is applied to a carrier `m` using `Apply`, so that
   `'Apply [t3, t2, t1] m a = t3 (t2 (t1 m a))`.
 * **Input/output types**: The input/output types are the types of the return values
   of an effectful program before/after applying the handler. When `ticker` is used
   to handle a program of type `Prog effs a`, the output will be the type `(a, Int)`.
+* **Carrier constraints**: The constraints which must be satisfied by the carrier @m@
+  and preserved by the transformers @ts@. Usually, this is just `Monad`.
 
 A handler is applied to a program using the `handle` function or its variants.
 In `exampleEchoTick`, the pipeline is complete because `ticker` consumes `Tick`,
@@ -133,8 +136,8 @@ consumes the remaining `Alg IO` operations at the end.
 ```haskell ignore
 handle
   :: (...)
-  => Handler effs '[] ts a b
-  -> Prog effs a -> Apply ts Identity b
+  => Handler effs '[] ts a b cs
+  -> Prog effs a -> b
 ```
 So far, we have been working with examples of _impure_ effects that ultimately
 rely on `IO`. Another important class of effects is the class of _pure_ effects,
@@ -147,11 +150,10 @@ Working with Pure Handlers
 A pure handler can be applied when all the effects in a program are
 processed, and when none are produced:
 ```haskell ignore
-handle :: forall effs ts fs a .
-  (Monad (Apply ts Identity), HFunctor (Effs effs))
-  => Handler effs '[] ts fs
-  -> Prog effs a
-  -> Apply fs a
+handle :: forall effs ts a b cs.
+     (...)
+  => Handler effs '[] ts a b cs
+  -> Prog effs a -> b
 ```
 
 For example, a pure state effect is provided in `Effect.Control.State`, which
@@ -174,6 +176,7 @@ state :: s -> Handler '[Put s, Get s]   -- input effects
                       '[StateT s]       -- transformer
                       a                 -- input type
                       (a, s)            -- output type
+                      Monad             -- carrier constraints
 ```
 
 Executing the `incr` program with this handler can be achieved as follows:
@@ -203,7 +206,7 @@ as well as the final state.
 A variation of the `state` handler is `state_`,
 which does not return the final state:
 ```haskell ignore
-state_ :: s -> Handler [Put s, Get s] '[] '[StateT s] '[]
+state_ :: s -> Handler [Put s, Get s] '[] '[StateT s] '[] Monad
 ```
 Here the final wrapper is `'[]`, and so applying this to a program
 of type `Prog effs a` will simply return a value of type `a`.
@@ -291,7 +294,7 @@ The `unticker` and `ticker` handlers are examples of interpreters that
 will interpret `Tick` in different ways. The simplest one is `unticker`,
 which removes all instances of `Tick`:
 ```haskell
-unticker :: Handler '[Tick] '[] '[] a a
+unticker :: Handler '[Tick] '[] '[] a a Monad
 unticker = interpret1 (\(Tick x) -> return x)
 ```
 The `interpret1` function builds a handler from a function
@@ -303,7 +306,7 @@ the `tick` operation into `get` and `put` operations, which interact
 with an `Int` to keep track of how many ticks have been produced.
 Notice that the `gen` function generates these operations from the given `tick`:
 ```haskell
-tickState :: Handler '[Tick] '[Put Int, Get Int] '[] a a
+tickState :: Handler '[Tick] '[Put Int, Get Int] '[] a a Monad
 tickState = interpret1 rephrase where
   rephrase :: Tick m x -> Prog [Put Int, Get Int] x
   rephrase (Tick x) = do n <- get
@@ -315,7 +318,7 @@ the _pipe_ combinator, written `h1 \\ h2` to pipe the handler `h1` into the
 handler `h2`.
 
 ```haskell
-ticker :: Handler '[Tick] '[] '[StateT Int] a (a, Int)
+ticker :: Handler '[Tick] '[] '[StateT Int] a (a, Int) Monad
 ticker = tickState \\ state (0 :: Int)
 ```
 Given `h1 :: Handler effs1 oeffs1 t1 f1` and `h2 :: Handler effs2 oeffs2 t2 f2`, the
@@ -367,6 +370,7 @@ getLineIncr
              '[]                              -- no transformers
              a
              a
+             Monad
 getLineIncr = interpret1 $ \(GetLine k) ->
   do xs <- getLine
      incr
@@ -383,6 +387,7 @@ getLineIncrState :: Handler '[GetLine]   -- input effects
                             '[StateT Int]
                             a
                             (a, Int)
+                            Monad
 getLineIncrState = getLineIncr \\ (state (0 :: Int))
 ```
 This can then be executed using `handleIO`, which will deal with

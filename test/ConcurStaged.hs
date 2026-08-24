@@ -37,7 +37,7 @@ resHS x = res (Action Handshake) x
 ioParC :: AlgebraC IOPar IO
 ioParC = ioAlgC #$ parIOAlgC #$ jparIOAlgC
 
-tellWithLockC :: HandlerC '[Tell String] '[Tell String, Act HR, Par, Res HR] '[] a a
+tellWithLockC :: HandlerC '[Tell String] '[Tell String, Act HR, Par, Res HR] '[] a a Monad
 tellWithLockC = HandlerC
   (RunnerC $ \oalg -> [|| \p ->
     let daemon =
@@ -64,7 +64,7 @@ askMC alg = [|| $$(dispatchC alg) `at` (Ask id) ||]
 tellMC :: Tell w `Member` effs => AlgebraC effs m -> CodeQ (w -> m ())
 tellMC alg = [|| \w -> $$(dispatchC alg) `at` (Tell w ()) ||]
 
-tellWithIdC :: HandlerC '[Tell String] '[Tell String, Ask String] '[] a a
+tellWithIdC :: HandlerC '[Tell String] '[Tell String, Ask String] '[] a a Monad
 tellWithIdC= interpretM1C $ \alg -> [|| NT $ \(Tell s k) ->
   do id <- $$(askMC alg)
      $$(tellMC alg) (id ++ ": " ++ s ++ ". ")
@@ -78,7 +78,7 @@ parMC alg p q = [|| $$(callMC alg) (Par $$p $$q) ||]
 localMC :: Member (Local s) effs => AlgebraC effs m -> CodeQ (s -> s) -> CodeQ (m x) -> CodeQ (m x)
 localMC alg f p = [|| $$(callMC alg) (Local $$f $$p) ||]
 
-threadIdC :: HandlerC '[Par] '[Par, Local String] '[] a a
+threadIdC :: HandlerC '[Par] '[Par, Local String] '[] a a Monad
 threadIdC = interpretM1C $ \alg -> [|| NT $ \(Par a b) ->
   $$(parMC alg (localMC alg [|| (++ "L")||] [||a||])
                (localMC alg [|| (++ "R")||] [||b||])) ||]
@@ -95,6 +95,7 @@ ccsByQSemS :: forall n a . Ord n =>
           '[]
           a
           a
+          Monad
 ccsByQSemS = interpretM $ \oalg ->
   (\(Act n k) -> do
     m <- R.askM @(QSemMapS n) oalg
@@ -113,5 +114,5 @@ ccsByQSemS = interpretM $ \oalg ->
     let m' = M.insert (getActionName a) (cs1, cs2) m
     R.localM oalg (const m') p)
 
-writerGenIO :: Handler '[Tell String] '[CodeGenM IO] '[] a a
+writerGenIO :: Handler '[Tell String] '[CodeGenM IO] '[] a a Monad
 writerGenIO = interpret1 $ \(Tell s k) -> do genDo [|| putStrLn s ||]; return k

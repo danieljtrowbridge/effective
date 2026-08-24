@@ -119,7 +119,7 @@ stageH
      , Members oeffs GenEffects
      , ForwardsM GenEffects ts
      , HandleM# effs GenEffects )
-  => Handler effs oeffs ts (CodeQ a) (CodeQ b)
+  => Handler effs oeffs ts (CodeQ a) (CodeQ b) Monad
   -> Prog (effs `Union` GenEffects) (CodeQ a)
   -> CodeQ b
 stageH h p =
@@ -135,7 +135,7 @@ stageHM
      , Members oeffs (GenMEffects m)
      , ForwardsM (GenMEffects m) ts
      , HandleM# effs (GenMEffects m) )
-  => Handler effs oeffs ts (CodeQ a) (CodeQ b)
+  => Handler effs oeffs ts (CodeQ a) (CodeQ b) Monad
   -> Prog (effs `Union` GenMEffects m) (CodeQ a)
   -> CodeQ (m b)
 stageHM h p =
@@ -157,7 +157,7 @@ stageHM'
      , HandleM# effs yeffs )
   => Proxy yeffs
   -> Algebra xeffs (GenM m)
-  -> Handler effs oeffs ts (CodeQ a) (f (CodeQ b))
+  -> Handler effs oeffs ts (CodeQ a) (f (CodeQ b)) Monad
   -> Prog (effs `Union` yeffs) (CodeQ a)
   -> CodeQ (m (g b))
 stageHM' _ alg h p =
@@ -177,7 +177,7 @@ stageHML
      , HandleM# effs yeffs )
   => Proxy yeffs
   -> Algebra xeffs (GenM m)
-  -> Handler effs oeffs ts (CodeQ a) (f (CodeQ b))
+  -> Handler effs oeffs ts (CodeQ a) (f (CodeQ b)) Monad
   -> Prog (effs `Union` yeffs) a
   -> CodeQ (m (g b))
 stageHML _ alg h p =

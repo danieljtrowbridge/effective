@@ -86,13 +86,14 @@ For now the main type parameters of this handler of interest indicate the
 *input* effects that are consumed (`GetLine` and `PutStrLn`), and the the
 *output* effects that are produced (`Alg IO`):
 ```haskell
---                     +------------------------------------- input effects
---                     |                    +---------------- output effects
---                     |                    |         +------ carrier transformers
---                     |                    |         |  +--- program result
---                     |                    |         |  | +- handler result
---                     |                    |         |  | |
-teletypeIO :: Handler '[GetLine, PutStrLn] '[Alg IO] '[] a a
+--                     +--------------------------------------- input effects
+--                     |                    +------------------ output effects
+--                     |                    |         +-------- carrier transformers
+--                     |                    |         |  +----- program result
+--                     |                    |         |  | +--- handler result
+--                     |                    |         |  | | +- carrier constraints
+--                     |                    |         |  | | |
+teletypeIO :: Handler '[GetLine, PutStrLn] '[Alg IO] '[] a a Monad
 teletypeIO = interpret $
   (\(GetLine k)     -> do x <- io (Prelude.getLine); return (k x)) :%
   (\(PutStrLn xs k) -> do x <- io (Prelude.putStrLn xs); return k) :% emptyCase
@@ -106,7 +107,7 @@ The output effects of `teletypeIO` is `Alg IO`, which must be fully consumed
 before the program can be handled. This is achieved by composing
 `teletypeIO` with another handler, `constIO`:
 ```haskell ignore
-constIO :: Handler '[Alg IO] '[] '[ConstIO] a (IO a)
+constIO :: Handler '[Alg IO] '[] '[ConstIO] a (IO a) Monad
 ```
 The signature of `constIO` promises to consume `Alg IO` and produce no additional
 effects. It does so by using `ConstIO` internally, and takes the program
@@ -133,7 +134,7 @@ the terminal version, the same `echo` program can be given a pure input
 buffer and a pure output log by applying a different handler:
 ```haskell
 teletypeStateWriter :: Handler
-  '[GetLine, PutStrLn] '[Put [String], Get [String], Tell [String]] '[] a a
+  '[GetLine, PutStrLn] '[Put [String], Get [String], Tell [String]] '[] a a Monad
 teletypeStateWriter = interpret $
   (\(GetLine k)     ->  do xs <- get; case xs of
                                         []    -> return (k "")
@@ -150,6 +151,7 @@ teletypePure :: [String]
              -> Handler '[GetLine, PutStrLn] '[]
                         '[StateT [String], WriterT [String]]
                         a ([String], a)
+                        Monad
 teletypePure input =
   (teletypeStateWriter \\ state_ input) \\ writer
 ```

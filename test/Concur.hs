@@ -40,19 +40,19 @@ test2 = handle (writer @String |> resump) prog
 
 -- ABCD
 test31 :: (String, ActsMb HR ())
-test31 = handle (fuse (resumpWith (False : True : True : True : [])) (writer @String)) prog
+test31 = handle (resumpWith (False : True : True : True : []) |> writer @String) prog
 
 -- ABDC
 test32 :: (String, ActsMb HR ())
-test32 = handle (fuse (resumpWith (False : True : True : False : [])) (writer @String)) prog
+test32 = handle (resumpWith (False : True : True : False : []) |> writer @String) prog
 
 -- BADC
 test33 :: (String, ActsMb HR ())
-test33 = handle (fuse (resumpWith (False : False : True : True : [])) (writer @String)) prog
+test33 = handle (resumpWith (False : False : True : True : []) |> writer @String) prog
 
 -- BACD
 test34 :: (String, ActsMb HR ())
-test34 = handle (fuse (resumpWith (False : False : True : False : [])) (writer @String)) prog
+test34 = handle (resumpWith (False : False : True : False : []) |> writer @String) prog
 
 prog2 :: Members '[Par, Alg IO] effs => Prog effs ()
 prog2 =
@@ -68,7 +68,7 @@ prog2 =
              replicateM_ 5 (io (putStr "D")))
 
 test4 :: IO ()
-test4 = handleIO' (Proxy @IOPar) ioPar (identity @'[]) prog2
+test4 = handleIO' (Proxy @IOPar) ioPar (identity @Monad @'[]) prog2
 
 tell' :: forall w effs. (Member ("t2" :@ (Tell w)) effs) => w -> Prog effs ()
 tell' w = callPAlg (Proxy @"t2") (Tell_ w ())
@@ -86,7 +86,7 @@ prog4 :: Member (Alg IO) effs => Prog effs ()
 prog4 = io (putChar 'x')
 
 test6 :: IO ()
-test6 = handleIO (identity @'[]) prog4
+test6 = handleIO (identity @Monad @'[]) prog4
 
 test7 :: IO (Either String ())
 test7 = handleIO' (Proxy @IOPar) ioPar (ccsByQSem @ActNames |> writerIO) (prog >> io (putStrLn ""))
@@ -123,17 +123,18 @@ test10 = handleIO' (Proxy @'[Alg IO]) ioPar
 -- ((threadId >> printWithId) \\ reader)  >> (ccsByQSem \\ State SemMap)
 
 -- Give a local thread ID to every process
-threadId :: Handler '[Par] '[Par, Local String] '[] a a
+threadId :: Handler '[Par] '[Par, Local String] '[] a a Monad
 threadId = interpretM1 $ \alg (Par a b) ->
   parM alg (localM alg (++ "L") a) (localM alg (++ "R") b)
+
 -- Prepend every output operation with a thread ID
-tellWithId :: Handler '[Tell String] '[Tell String, Ask String] '[] a a
+tellWithId :: Handler '[Tell String] '[Tell String, Ask String] '[] a a Monad
 tellWithId= interpret1 $ \(Tell s k) ->
   do id <- ask
      tell (id ++ ": " ++ s ++ ". ")
      return k
 
-tellWithLock :: Handler '[Tell String] '[Tell String, Act HR, Par, Res HR] '[] a a
+tellWithLock :: Handler '[Tell String] '[Tell String, Act HR, Par, Res HR] '[] a a Monad
 tellWithLock = Handler
   (Runner $ \oalg p ->
     let daemon =
@@ -154,6 +155,7 @@ ccsWithTell :: Handler [Par, Tell String, Act HR, Res HR]
                  _
                  a
                  (Either String a)
+                 Monad
 ccsWithTell =
   ((threadId |> tellWithId) \\ reader "")
     |> tellWithLock

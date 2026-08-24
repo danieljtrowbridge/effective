@@ -43,7 +43,7 @@ logger str = do time <- io getCPUTime
 However, this is a case where a reinterpretation might be better where all
 instances of `tell` are augmented with the appropriate timestamp.
 ```haskell
-telltime :: forall w a . Handler '[Tell w] '[Tell [(Integer, w)], Alg IO] '[] a a
+telltime :: forall w a . Handler '[Tell w] '[Tell [(Integer, w)], Alg IO] '[] a a Monad
 telltime = interpret1 $ \(Tell (w :: w) k) ->
   do time <- io getCPUTime
      tell [(time, w)]
@@ -73,7 +73,7 @@ is executed. Then `ask` emits a pair consisting of `(name, t' - t)`,
 thus showing how much time was spent in `p`.
 
 ```haskell
-timer :: Handler '[Profile] '[Tell [(String, Integer)], Alg IO] '[] a a
+timer :: Handler '[Profile] '[Tell [(String, Integer)], Alg IO] '[] a a Monad
 timer = interpretM1 $ \oalg (Profile name p) ->
   do t  <- ioM oalg getCPUTime
      k  <- p
@@ -88,7 +88,7 @@ to be implemented, or for logs to be enabled and disabled.
 More generally, there may be other instruments that could be used, and indeed
 the `timer` handler can alternatively be defined by using `profiler`:
 ```haskell
-timer' :: Handler '[Profile] '[Tell [(String, Integer)], Alg IO] '[] a a
+timer' :: Handler '[Profile] '[Tell [(String, Integer)], Alg IO] '[] a a Monad
 timer' = profiler (flip (-)) (io getCPUTime)
 ```
 A new `profiler f instrument p` will inject the `instrument` before and after
@@ -96,7 +96,7 @@ A new `profiler f instrument p` will inject the `instrument` before and after
 executed. These are then combined by the given function `f` and emitted using
 `ask`.
 ```haskell
-profiler :: (a -> a -> b) -> Prog oeffs a -> Handler '[Profile] (Tell [(String, b)] ': oeffs) '[] c c
+profiler :: (a -> a -> b) -> Prog oeffs a -> Handler '[Profile] (Tell [(String, b)] ': oeffs) '[] c c Monad
 profiler f instrument = interpretM1 $ \oalg (Profile name p) ->
   do t  <- eval (tailAlg oalg) instrument
      k  <- p
@@ -108,7 +108,7 @@ profiler f instrument = interpretM1 $ \oalg (Profile name p) ->
 For our teletype example, we can instrument all of the `getLine` operations
 with a profiler as follows:
 ```haskell
-getLineProfile :: Handler '[GetLine] '[Profile, GetLine] '[] a a
+getLineProfile :: Handler '[GetLine] '[Profile, GetLine] '[] a a Monad
 getLineProfile = interpret1 $ \(GetLine k) ->
   profile "getLine" (getLine >>= return . k)
 ```
@@ -119,4 +119,3 @@ examples :: Group
 examples = Group "Profiling" []
 ```
 -->
-

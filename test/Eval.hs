@@ -18,14 +18,14 @@ exprAT env = AlgTrans $ \oalg ->
       Just v  -> return (k v)) :#.
   (\(Add x y)  -> ContT $ \k -> do x' <- k x; y' <- k y; return (x' + y'))
 
-expr :: [(String, Int)] -> Handler '[Var, Add] '[Throw] '[ContT Int] Int Int
+expr :: [(String, Int)] -> Handler '[Var, Add] '[Throw] '[ContT Int] Int Int Monad
 expr choices = exprAT choices <: fromRunner (\t -> runContT t return)
 
 evalExpr :: Prog [Var, Add] Int -> Maybe Int
 evalExpr p = runIdentity . runMaybeT . flip runContT return $
   evalAT' (exprAT [("x", 3)] `pipeAT` exceptAT) p
 
-h :: [(String, Int)] -> Handler '[Var, Add] '[] [ContT Int, MaybeT] Int (Maybe Int)
+h :: [(String, Int)] -> Handler '[Var, Add] '[] [ContT Int, MaybeT] Int (Maybe Int) Monad
 h env = expr env \\ except
 
 -- evalExpr' :: [(String, Int)] -> Int ! [Var, Add, Catch] -> Maybe Int

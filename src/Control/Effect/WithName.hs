@@ -84,37 +84,37 @@ type family RenameAll name (effs :: [Effect]) :: [Effect] where
 renameEff
   :: Proxy name
   -> Proxy eff
-  -> Handler effs oeffs ts a b
-  -> Handler (Rename name eff effs) oeffs ts a b
+  -> Handler effs oeffs ts a b cs
+  -> Handler (Rename name eff effs) oeffs ts a b cs
 renameEff p q = unsafeCoerce
 
 -- | Rename all input effects.
 renameEffs
   :: Proxy name
-  -> Handler effs oeffs ts a b
-  -> Handler (RenameAll name effs) oeffs ts a b
+  -> Handler effs oeffs ts a b cs
+  -> Handler (RenameAll name effs) oeffs ts a b cs
 renameEffs p = unsafeCoerce
 
 -- | Rename a single member in the output effects.
 renameOEff
   :: Proxy name
   -> Proxy eff
-  -> Handler effs oeffs ts a b
-  -> Handler effs (Rename name eff oeffs) ts a b
+  -> Handler effs oeffs ts a b cs
+  -> Handler effs (Rename name eff oeffs) ts a b cs
 renameOEff p q = unsafeCoerce
 
 -- | Rename all output effects.
 renameOEffs
   :: Proxy name
-  -> Handler effs oeffs ts a b
-  -> Handler effs (RenameAll name oeffs) ts a b
+  -> Handler effs oeffs ts a b cs
+  -> Handler effs (RenameAll name oeffs) ts a b cs
 renameOEffs p = unsafeCoerce
 
 -- | Rename all input and output effects.
 renameIOEffs
   :: Proxy name
-  -> Handler effs oeffs ts a b
-  -> Handler (RenameAll name effs) (RenameAll name oeffs) ts a b
+  -> Handler effs oeffs ts a b cs
+  -> Handler (RenameAll name effs) (RenameAll name oeffs) ts a b cs
 renameIOEffs p = unsafeCoerce
 
 renameEffAT

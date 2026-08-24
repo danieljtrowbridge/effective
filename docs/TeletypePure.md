@@ -45,7 +45,7 @@ list of strings. Here is how `getLine` can be interpreted in terms of the
 operations `get` and `put` from a state containing a list of strings:
 ```haskell
 getLineState
-  :: Handler '[GetLine] '[Get [String], Put [String]] '[] a a
+  :: Handler '[GetLine] '[Get [String], Put [String]] '[] a a Monad
 getLineState = interpret1 $ \(GetLine k) ->
   do xss <- get
      case xss of
@@ -65,10 +65,10 @@ effects. These can be handled by a state handler. The output of the
 `getLineState` handler can be piped into the `state` handler to produce
 a new handler. Here are two variations:
 ```haskell
-getLinePure :: [String] -> Handler '[GetLine] '[] '[StateT [String]] a (a, [String])
+getLinePure :: [String] -> Handler '[GetLine] '[] '[StateT [String]] a (a, [String]) Monad
 getLinePure str = getLineState \\ (state str)
 
-getLinePure_ :: [String] -> Handler '[GetLine] '[] '[StateT [String]] a a
+getLinePure_ :: [String] -> Handler '[GetLine] '[] '[StateT [String]] a a Monad
 getLinePure_ str = getLineState \\ (state_ str)
 ```
 Now we have a means of executing a program that contains only a `GetLine` effect,
@@ -120,7 +120,7 @@ redirected to do something pure.
 Outputting pure values is managed by the `writer` handler, in combination
 with the `tell` operation:
 ```haskell ignore
-writer :: Monoid w => Handler '[Tell w] '[] '[WriterT w] '[(,) w]
+writer :: Monoid w => Handler '[Tell w] '[] '[WriterT w] '[(,) w] Monad
 tell   :: Monoid w => w -> () ! '[Tell w]
 ```
 The signatures tell us that `tell` introduces the `Tell` effect, and
@@ -137,7 +137,7 @@ Using this, values can be written as the output of a program.
 Now the task is to interpret all `putStrLn` operations in terms of the
 `tell` operation:
 ```haskell
-putStrLnTell :: Handler '[PutStrLn] '[Tell [String]] '[] a a
+putStrLnTell :: Handler '[PutStrLn] '[Tell [String]] '[] a a Monad
 putStrLnTell = interpret1 $ \(PutStrLn str k) ->
   do tell [str]
      return k
@@ -145,7 +145,7 @@ putStrLnTell = interpret1 $ \(PutStrLn str k) ->
 This can in turn be piped into the `writer` handler to make
 a pure version of `putStrLn`:
 ```haskell
-putStrLnPure :: Handler '[PutStrLn] '[] '[WriterT [String]] a ([String], a)
+putStrLnPure :: Handler '[PutStrLn] '[] '[WriterT [String]] a ([String], a) Monad
 putStrLnPure = putStrLnTell \\ writer
 ```
 Now, a pure handler for both `putStrLn` and `getLine` can
@@ -157,6 +157,7 @@ teletype :: [String]
                     '[(StateT [String]), (WriterT [String])]
                     a
                     ([String], a)
+                    Monad
 teletype str = getLinePure_ str |> putStrLnPure
 ```
 The `fuse` combinator `|>` takes two handlers and creates one that accepts the union
@@ -191,6 +192,7 @@ teletypeTick
              '[StateT Int, StateT [String], WriterT [String]]
              a
              ([String], (a, Int))
+             Monad
 teletypeTick str = getLineIncrState |> teletype str
 ```
 This can be executed using `handle`, passing in the

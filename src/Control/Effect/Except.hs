@@ -128,7 +128,7 @@ retryAlg (Catch p q) = ExceptT $ loop p q where
 
 -- | The 'except' handler will interpret @catch p q@ by first trying @p@.
 -- If it fails, then @q@ is executed.
-except :: Handler '[Throw e, Catch e] '[] '[ExceptT e] a (Either e a)
+except :: Handler '[Throw e, Catch e] '[] '[ExceptT e] a (Either e a) Monad
 except = Handler (runner' runExceptT) exceptAT
 
 -- | The algebra transformer for the 'except' handler.
@@ -139,7 +139,7 @@ exceptAT = algTrans' (throwAlg :# catchAlg :# emptyAlg)
 -- If it fails, then @q@ is executed as a recovery clause.
 -- If the recovery fails, then the computation fails overall.
 -- If the recovery succeeds, then @catch p q@ is attempted again.
-retry :: Handler '[Throw e, Catch e] '[] '[ExceptT e] a (Either e a)
+retry :: Handler '[Throw e, Catch e] '[] '[ExceptT e] a (Either e a) Monad
 retry = handler' runExceptT (throwAlg :#. retryAlg)
 
 -- | The algebra transformer for the 'retry' handler.
@@ -147,13 +147,13 @@ retryAT :: AlgTrans '[Throw e, Catch e] '[] '[ExceptT e] Monad
 retryAT = algTrans' (throwAlg :#. retryAlg)
 
 -- | Staged version of 'except'
-exceptC :: HandlerC '[Throw e, Catch e] '[] '[ExceptT e] a (Either e a)
+exceptC :: HandlerC '[Throw e, Catch e] '[] '[ExceptT e] a (Either e a) Monad
 exceptC = HandlerC
   (RunnerC $ \_ -> [|| runExceptT ||] )
   (AlgTransC $ \_ -> [|| NT throwAlg ||] :#$ [|| NT catchAlg ||] :#$ emptyAlgC)
 
 -- | Staged version of 'retry'
-retryC :: HandlerC '[Throw e, Catch e] '[] '[ExceptT e] a (Either e a)
+retryC :: HandlerC '[Throw e, Catch e] '[] '[ExceptT e] a (Either e a) Monad
 retryC = HandlerC
   (RunnerC $ \_ -> [|| runExceptT ||] )
   (AlgTransC $ \_ -> [|| NT throwAlg ||] :#$ [|| NT retryAlg ||] :#$ emptyAlgC)

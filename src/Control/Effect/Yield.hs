@@ -49,7 +49,7 @@ pingpongWith
   :: forall oeffs a b c y.
      (ForwardsM oeffs '[YResT b a])
   => (a -> Prog ('[Yield b a, MapYield b a] :++ oeffs) y)    -- ^ the dual coroutine
-  -> Handler '[Yield a b, MapYield a b] oeffs '[YResT a b] c (Either y c)
+  -> Handler '[Yield a b, MapYield a b] oeffs '[YResT a b] c (Either y c) Monad
 pingpongWith q = handler run (\_ -> yieldAlg) where
   run :: forall m.  Monad m => Algebra oeffs m -> (YResT a b m c -> m (Either y c))
   run oalg p = pingpong p (eval (yieldAlg # getAT (fwds @oeffs @'[YResT b a]) oalg) . q)

@@ -54,7 +54,7 @@ $(makeScp [e| catch :: 2 |])
 
 -- | The 'except' handler will interpret @catch p q@ by first trying @p@.
 -- If it fails, then @q@ is executed.
-except :: Handler [Throw, Catch] '[] '[MaybeT] a (Maybe a)
+except :: Handler [Throw, Catch] '[] '[MaybeT] a (Maybe a) Monad
 except = Handler (runner' runMaybeT) exceptAT
 
 -- | The algebra transformer for the 'except' handler.
@@ -90,7 +90,7 @@ retryAlg (Catch p q) = MaybeT $
 -- If it fails, then @q@ is executed as a recovery clause.
 -- If the recovery fails, then the computation fails overall.
 -- If the recovery succeeds, then @catch p q@ is attempted again.
-retry :: Handler [Throw, Catch] '[] '[MaybeT] a (Maybe a)
+retry :: Handler [Throw, Catch] '[] '[MaybeT] a (Maybe a) Monad
 retry = Handler (runner' runMaybeT) retryAT
 
 -- | The algebra for the 'retry' handler.
@@ -100,13 +100,13 @@ retryAT = algTrans' $ throwAlg :#. retryAlg
 -- Handlers for lightweight staging
 
 -- | Staged version of `except`
-exceptC :: HandlerC '[Throw, Catch] '[] '[MaybeT] a (Maybe a)
+exceptC :: HandlerC '[Throw, Catch] '[] '[MaybeT] a (Maybe a) Monad
 exceptC = HandlerC
   (RunnerC $ \_ -> [|| runMaybeT ||])
   (AlgTransC $ \_ -> [|| NT throwAlg ||] :#$ [|| NT catchAlg ||] :#$ emptyAlgC)
 
 -- | Staged version of `retry`
-retryC :: HandlerC '[Throw, Catch] '[] '[MaybeT] a (Maybe a)
+retryC :: HandlerC '[Throw, Catch] '[] '[MaybeT] a (Maybe a) Monad
 retryC = HandlerC
   (RunnerC $ \_ -> [|| runMaybeT ||])
   (AlgTransC $ \_ -> [|| NT throwAlg ||] :#$ [|| NT retryAlg ||] :#$ emptyAlgC)

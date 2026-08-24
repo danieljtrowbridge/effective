@@ -112,7 +112,7 @@ type HSEffs w = '[Put w, Get w, New w]
 -- | The handler of higher-order store. This is not exported because currently
 -- effective does not have a world-indexed handler API. Users of higher-order
 -- store now can only use functions such as `handleHSM` exported by this module.
-hstore :: Handler (HSEffs w) '[] '[St.StateT Mem] a a
+hstore :: Handler (HSEffs w) '[] '[St.StateT Mem] a a Monad
 hstore = handler' (flip St.evalStateT M.empty) hstoreAlg
 
 hstoreAlg :: forall m w. Monad m => Algebra (HSEffs w) (St.StateT Mem m)
@@ -135,7 +135,7 @@ hstoreAlg =
 -- | Running a program with only the effect of higher-order store on the empty store, extracting
 -- the final pure result.
 runHS, handleHS :: forall a. (forall w. Prog (HSEffs w) a) -> a
-runHS p = handle identity (handleHSP p)
+runHS p = handle (identity @Monad) (handleHSP p)
 
 handleHS = runHS
 

@@ -46,7 +46,7 @@ putStrLn :: Member PutStrLn effs => String -> Prog effs ()
 The quoted types also generate pattern synonyms that can be used when writing
 handlers:
 ```haskell
-teletypePure :: String -> Handler '[GetLine, PutStrLn] '[] '[] a a
+teletypePure :: String -> Handler '[GetLine, PutStrLn] '[] '[] a a Monad
 teletypePure input = interpret $
   (\(GetLine k) -> return (k input)) :%
   (\(PutStrLn _ k) -> return k) :% emptyCase

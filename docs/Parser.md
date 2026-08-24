@@ -58,7 +58,7 @@ fact = (int)
 parse
   :: text -> a ! [Put text, Get text, Empty, Choose]
   -> [(a, text)]
-parse cs p = handle (state cs `fuse` list) p
+parse cs p = handle (state cs |> list) p
 
 parseBacktrack
   :: text -> a ! [Put text, Get text, Empty, Choose, Once]
@@ -97,7 +97,7 @@ fact' = int <|> (do symbol '(' ; i <- expr' ; symbol ')' ; return i)
 --
 -- A different parser!
 parse' :: text -> Prog [Put text, Get text, Once, Empty, Choose, NondetOr, CutFail, CutCall] a -> [(a, text)]
-parse' cs p  = handle (state cs `fuse` onceNondet) p
+parse' cs p  = handle (state cs |> onceNondet) p
 
 example_Parse2 :: Property
 example_Parse2 = property $

@@ -51,7 +51,8 @@ globalState
                   '[MaybeT, (StateT s)]
                   a
                   (Maybe a, s)
-globalState s = except `fuse` state s
+                  Monad
+globalState s = except |> state s
 
 -- This is global state because the `Int` is decremented
 -- twice before the exception is thrown.
@@ -67,7 +68,8 @@ localState
                   '[(StateT s), MaybeT]
                   a
                   (Maybe (a, s))
-localState s = state s `fuse` except
+                  Monad
+localState s = state s |> except
 
 -- With local state, the state is reset to its value
 -- before the catch where the exception was raised.
@@ -123,21 +125,21 @@ catchDecr44 = do
 -- and a bit more ... and so on.
 example_Retry1 :: Property
 example_Retry1 = property $
-    (handle (fuse retry (state 2)) catchDecr44 :: (Maybe (), Int))
+    (handle (retry |> (state 2)) catchDecr44 :: (Maybe (), Int))
   ===
     (Just (),42)
 
 getAsk :: (Int, Int) ! [Get Int, Local Int, Ask Int]
 getAsk = local (+ (100 :: Int)) (do x <- get ; y <- ask ; return (x , y) )
 
-getToAsk :: Handler '[Get Int] '[Ask Int] '[] a a
+getToAsk :: Handler '[Get Int] '[Ask Int] '[] a a Monad
 getToAsk= interpret1 $
     \(Get k) -> do y <- ask @Int
                    return (k (y))
 
 example_getAsk1 :: Property
 example_getAsk1 = property $
-  handle (getToAsk `fuse` reader (0 :: Int)) getAsk === (100, 100)
+  handle (getToAsk |> reader (0 :: Int)) getAsk === (100, 100)
 
 example_getAsk2 :: Property
 example_getAsk2 = property $

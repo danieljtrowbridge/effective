@@ -80,7 +80,7 @@ newtype ConstIO m a = ConstIO { runConstIO :: IO a }
 --
 -- This handler is intended to be used as the final handler of a stack, for example
 -- @handle (h |> constIO) p@. Any effects handled after this handler are ignored.
-constIO :: Handler '[Alg IO] '[] '[ConstIO] a (IO a)
+constIO :: Handler '[Alg IO] '[] '[ConstIO] a (IO a) Monad
 constIO = Handler run alg
   where
     run :: Runner '[] '[ConstIO] a (IO a) Monad
@@ -102,7 +102,7 @@ handleIO
      , ForwardsM '[Alg IO] ts
      , Members oeffs '[Alg IO]
      , HandleM# effs '[Alg IO] )
-  => Handler effs oeffs ts a b
+  => Handler effs oeffs ts a b Monad
   -> Prog (effs `Union` '[Alg IO]) a
   -> IO b
 handleIO = handleM @effs ioAlg
@@ -127,7 +127,7 @@ handleIO'
      , HandleIO# effs oeffs xeffs )
   => Proxy xeffs
   -> Algebra ioeff IO
-  -> Handler effs oeffs ts a b
+  -> Handler effs oeffs ts a b Monad
   -> Prog (effs `Union` xeffs) a
   -> IO b
 handleIO' p ioAlg h = handleMFwds p ioAlg h

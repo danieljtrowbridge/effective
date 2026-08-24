@@ -97,7 +97,7 @@ askerAT r = interpretAT1 (\(Ask k) -> return (k r))
 -- | The `reader` handler supplies a static environment @r@ to the program
 -- that can be accessed with `ask`, and locally transformed with `local`.
 {-# INLINE reader #-}
-reader :: r -> Handler [Ask r, Local r] '[] '[R.ReaderT r] a a
+reader :: r -> Handler [Ask r, Local r] '[] '[R.ReaderT r] a a Monad
 reader r = handler' (flip R.runReaderT r) readerAlg
 
 -- | The `reader'` handler supplies an environment @r@ computed using the
@@ -107,7 +107,7 @@ reader r = handler' (flip R.runReaderT r) readerAlg
 reader'
   :: forall oeffs r a.
      (forall m. Monad m => Algebra oeffs m -> m r)
-  -> Handler [Ask r, Local r] oeffs '[R.ReaderT r] a a
+  -> Handler [Ask r, Local r] oeffs '[R.ReaderT r] a a Monad
 reader' mr = handler run (\_ -> readerAlg) where
   run
     :: forall m.
@@ -121,19 +121,19 @@ reader' mr = handler run (\_ -> readerAlg) where
 -- | A handler of t`Ask` by supplying a fixed value. This is faster than `reader`
 -- but it does not support t`Local`.
 {-# INLINE asker #-}
-asker :: r -> Handler '[Ask r] '[] '[] a a
+asker :: r -> Handler '[Ask r] '[] '[] a a Monad
 asker r = interpret1 $ \(Ask k) -> return (k r)
 
 -- * Handlers for lightweight staging
 --------------------------------------------------------------------------------
 
 -- | Staged version of `reader`.
-readerC :: CodeQ r -> HandlerC [Ask r, Local r] '[] '[R.ReaderT r] a a
+readerC :: CodeQ r -> HandlerC [Ask r, Local r] '[] '[R.ReaderT r] a a Monad
 readerC r = HandlerC
   (RunnerC $ \_ -> [|| flip R.runReaderT $$r ||])
   (AlgTransC $ \_ -> [|| NT askAlg ||] :#.$ ([|| NT localAlg ||]))
 
 -- | Staged version of `asker`.
-askerC :: CodeQ r -> HandlerC '[Ask r] '[] '[] a a
+askerC :: CodeQ r -> HandlerC '[Ask r] '[] '[] a a Monad
 askerC r = HandlerC (RunnerC $ \_ -> [|| id ||])
   (AlgTransC $ \_ -> ([|| NT $ \(Ask p) -> return (p $$r) ||] :#$ emptyAlgC))

@@ -76,35 +76,35 @@ writerAT = algTrans1 (\_ -> tellAlg)
 
 -- | The `writer` handler consumes `tell` operations, and
 -- returns the final state @w@.
-writer :: Monoid w => Handler '[Tell w] '[] '[W.WriterT w] a (w, a)
+writer :: Monoid w => Handler '[Tell w] '[] '[W.WriterT w] a (w, a) Monad
 writer = handler' (fmap swap . W.runWriterT) (tellAlg :# emptyAlg)
 
 -- | Staged version of `writer`.
-writerC :: Monoid w => HandlerC '[Tell w] '[] '[W.WriterT w] a (w, a)
+writerC :: Monoid w => HandlerC '[Tell w] '[] '[W.WriterT w] a (w, a) Monad
 writerC = HandlerC
   (RunnerC $ \_ -> [|| fmap swap . W.runWriterT ||])
   (AlgTransC $ \_ -> [|| NT tellAlg ||] :#$ emptyAlgC)
 
 -- | The `writer_` handler deals with `tell` operations, and
 -- silently discards the final state.
-writer_ :: Monoid w => Handler '[Tell w] '[] '[W.WriterT w] a a
+writer_ :: Monoid w => Handler '[Tell w] '[] '[W.WriterT w] a a Monad
 writer_ = handler' (fmap fst . W.runWriterT) (tellAlg :# emptyAlg)
 
 -- | Staged version of `writer_`.
-writerC_ :: Monoid w => HandlerC '[Tell w] '[] '[W.WriterT w] a a
+writerC_ :: Monoid w => HandlerC '[Tell w] '[] '[W.WriterT w] a a Monad
 writerC_ = HandlerC
   (RunnerC $ \_ -> [|| fmap fst . W.runWriterT ||])
   (AlgTransC $ \_ -> [|| NT tellAlg ||] :#$ emptyAlgC)
 
 -- | The `writerIO` handler translates `tell` operations to
 -- physical IO printing.
-writerIO :: Handler '[Tell String] '[Alg IO] '[] a a
+writerIO :: Handler '[Tell String] '[Alg IO] '[] a a Monad
 writerIO = interpret1 $
   \(Tell w k) -> do io (putStr w)
                     return k
 
 -- | Staged version of `writerIO`.
-writerIOC :: HandlerC '[Tell String] '[Alg IO] '[] a a
+writerIOC :: HandlerC '[Tell String] '[Alg IO] '[] a a Monad
 writerIOC = interpretM1C $ \oalgc ->
   [|| NT $ \(Tell w k) -> do $$(callMC oalgc) (Alg (putStr w)); return k ||]
 
@@ -113,14 +113,14 @@ instance U.Unary (Censor_ w) where
   get (Censor_ c x) = x
 
 -- | The `uncensors` handler removes any occurrences of `censor`.
-uncensors :: forall w a . Handler '[Censor w] '[] '[] a a
+uncensors :: forall w a . Handler '[Censor w] '[] '[] a a Monad
 uncensors = handler' id ((\(Censor (_ :: w -> w) k) -> k) :# emptyAlg)
 
 -- | The @`censors` f@ handler applies an initial function @f@ to the
 -- output produced by `tell`. If a @`censor` f' p@ operation is encountered,
 -- @p@ will be censored by the composition @f . f'@, and the `censor` operation
 -- will be consumed.
-censors :: forall w a . (w -> w) -> Handler '[Tell w, Censor w] '[Tell w] '[ReaderT (w -> w)] a a
+censors :: forall w a . (w -> w) -> Handler '[Tell w, Censor w] '[Tell w] '[ReaderT (w -> w)] a a Monad
 censors cipher = handler (\_ -> run) (getAT censorAT) where
   run :: (forall x. ReaderT (w -> w) m x -> m x)
   run (ReaderT mx) = mx cipher

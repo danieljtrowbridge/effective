@@ -37,7 +37,7 @@ to modify output:
 ```haskell
 retell :: forall w w' a .
           (w -> w')
-       -> Handler '[Tell w] '[Tell w'] '[] a a
+       -> Handler '[Tell w] '[Tell w'] '[] a a Monad
 retell f = interpret1 $ \(Tell w k) ->
   do tell (f w)
      return k
@@ -62,7 +62,7 @@ introduced by the accompanying `censor` operation, and is handled
 using the `censors` handler:
 ```
 censor  :: Member (Censor w) effs => (w -> w) -> Prog effs a -> Prog effs a
-censors :: Monoid w => (w -> w) -> Handler '[Tell w, Censor w] '[Tell w] '[]
+censors :: Monoid w => (w -> w) -> Handler '[Tell w, Censor w] '[Tell w] '[] Monad
 ```
 The result of the `censors cipher` handler is to first apply the `cipher`
 to any `tell`, just like `retell` above. However, when a `censor cipher' p` operation
@@ -108,7 +108,7 @@ Hiding Operations
 Since `censor` is an operation, it can be given different semantics by a
 different handler. For instance, here is type of the `uncensor` handler:
 ```haskell ignore
-uncensors :: forall w . Monoid w => Handler '[Censor w] '[] '[] '[]
+uncensors :: forall w . Monoid w => Handler '[Censor w] '[] '[] '[] Monad
 ```
 This handler removes all censorship from the program. The type promises that no other
 effects are generated, and that the result is pure.
@@ -122,15 +122,15 @@ remove any generated `tell` operations. To prevent this handler from touching
 any `tell` operations that were in the program before censor, the `hide`
 combinator removes them from being seen:
 ```haskell
-uncensors :: forall w a . Monoid w => Handler '[Censor w] '[] '[(ReaderT (w -> w)), (WriterT w)] a a
+uncensors :: forall w a . Monoid w => Handler '[Censor w] '[] '[(ReaderT (w -> w)), (WriterT w)] a a Monad
 uncensors = hide (Proxy @'[Tell w]) (censors @w id |> writer_ @w)
 ```
 The key combinator here is `hide`:
 ```haskell ignore
-hide :: forall heffs effs oeffs f . (Members (effs :\\ heffs) effs, Members oeffs oeffs)
+hide :: forall heffs effs oeffs ts a b cs. (...)
      => Proxy heffs
-     -> Handler effs             oeffs f
-     -> Handler (effs :\\ heffs) oeffs f
+     -> Handler  effs            oeffs ts a b cs
+     -> Handler (effs :\\ heffs) oeffs ts a b cs
 ```
 This takes in a handler, returns it where any effects provided by the type parameter `heffs`
 are hidden. While this works, the version in `Control.Effect.Writer` processes
@@ -152,7 +152,7 @@ and `tell`. Suppose the task is now to censor the `echo` program.
 It is easy enough to see how a variation of `retell` could be written,
 by interpreting `PutStrLn` operations:
 ```haskell
-rePutStrLn :: (String -> String) -> Handler '[PutStrLn] '[PutStrLn] '[] a a
+rePutStrLn :: (String -> String) -> Handler '[PutStrLn] '[PutStrLn] '[] a a Monad
 rePutStrLn f = interpret1 $ \(PutStrLn str k) ->
   do putStrLn (f str)
      return k
@@ -188,7 +188,7 @@ first transform any `putStrLn` operation into a `tell` using
 `putStrLnTell`, then apply the `censors` handler, and finally
 turn any `tell` back into `putStrLn` with using `tellPutStrLn`:
 ```haskell
-tellPutStrLn :: Handler '[Tell [String]] '[PutStrLn] '[] a a
+tellPutStrLn :: Handler '[Tell [String]] '[PutStrLn] '[] a a Monad
 tellPutStrLn = interpret1 $ \(Tell strs k) ->
   do putStrLn (unwords strs)
      return k
@@ -196,7 +196,7 @@ tellPutStrLn = interpret1 $ \(Tell strs k) ->
 This chain of handlers might be called `censorsPutStrLn`:
 ```haskell
 censorsPutStrLn :: ([String] -> [String])
-                -> Handler [PutStrLn, Tell [String], Censor [String]] '[PutStrLn] '[ReaderT ([String] -> [String])] a a
+                -> Handler [PutStrLn, Tell [String], Censor [String]] '[PutStrLn] '[ReaderT ([String] -> [String])] a a Monad
 censorsPutStrLn cipher = putStrLnTell |> censors cipher |> tellPutStrLn
 ```
 The ensuing chain of handlers seems to do the job:

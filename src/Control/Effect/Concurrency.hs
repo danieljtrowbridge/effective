@@ -89,12 +89,19 @@ jresumpAT = AlgTrans (\_ -> jresumpAlg)
 
 -- | Resumption-based handler of concurrency. Non-deterministic branches are explored
 -- by backtracking, resulting in a list of all (successful) traces.
-resump :: forall a b . Action a => Handler '[Act a, Par, Res a] '[] '[C.CResT a] b (C.ListActs a b)
+resump
+  :: forall a b.
+     (Action a)
+  => Handler '[Act a, Par, Res a] '[] '[C.CResT a] b (C.ListActs a b) Monad
 resump = handler' runAll resumpAlg
 
 -- | Resumption-based handler of concurrency. Non-deterministic choices are resolved
 -- with the given list of Booleans.
-resumpWith :: forall a b . Action a => [Bool] -> Handler '[Act a, Par, Res a] '[] '[C.CResT a] b (ActsMb a b)
+resumpWith
+  :: forall a b.
+     (Action a)
+  => [Bool]
+  -> Handler '[Act a, Par, Res a] '[] '[C.CResT a] b (ActsMb a b) Monad
 resumpWith choices = handler' (runWith choices) resumpAlg
 
 -- | Resumption-based handler of concurrency. Non-deterministic choices are resolved
@@ -103,18 +110,25 @@ resumpWithM
   :: forall eff a b.
      (Action a)
   => Prog eff Bool
-  -> Handler '[Act a, Par, Res a] eff '[C.CResT a] b (ActsMb a b)
+  -> Handler '[Act a, Par, Res a] eff '[C.CResT a] b (ActsMb a b) Monad
 resumpWithM pb = handler (\oalg -> runWithM (eval oalg pb))  (\_ -> resumpAlg)
 
 -- | Resumption-based handler of concurrency with joined parallel composition.
 -- Non-deterministic branches are explored by backtracking, resulting in a list
 -- of all (successful) traces.
-jresump :: forall a b . Action a => Handler '[Act a, JPar, Res a] '[] '[C.CResT a] b (C.ListActs a b)
+jresump
+  :: forall a b.
+     (Action a)
+  => Handler '[Act a, JPar, Res a] '[] '[C.CResT a] b (C.ListActs a b) Monad
 jresump = handler' runAll jresumpAlg
 
 -- | Resumption-based handler of concurrency with joined parallel composition.
 -- Non-deterministic choices are resolved with the given list of Booleans.
-jresumpWith :: forall a b. Action a => [Bool] -> Handler '[Act a, JPar, Res a] '[] '[C.CResT a] b (ActsMb a b)
+jresumpWith
+  :: forall a b.
+     (Action a)
+  => [Bool]
+  -> Handler '[Act a, JPar, Res a] '[] '[C.CResT a] b (ActsMb a b) Monad
 jresumpWith choices = handler' (runWith choices) jresumpAlg
 
 -- | Resumption-based handler of concurrency with joined parallel composition.
@@ -123,7 +137,7 @@ jresumpWithM
   :: forall eff a b.
      (Action a)
   => Prog eff Bool
-  -> Handler '[Act a, JPar, Res a] eff '[C.CResT a] b (ActsMb a b)
+  -> Handler '[Act a, JPar, Res a] eff '[C.CResT a] b (ActsMb a b) Monad
 jresumpWithM pb = handler (\oalg -> runWithM (eval oalg pb)) (\_ -> jresumpAlg)
 
 
@@ -154,7 +168,8 @@ ccsByQSem
              '[R.ReaderT (QSemMap n), E.ExceptT String]
              a
              (Either String a)
-ccsByQSem = (interpretM (\o -> actionAlg o :#. resAlg o) \\ R.reader M.empty) \\ E.except where
+             Monad
+ccsByQSem = pipe @Monad (interpretM (\o -> actionAlg o :#. resAlg o)) (R.reader M.empty) \\ E.except where
   actionAlg
     :: Monad m
     => Algebra '[ R.Ask (QSemMap n), R.Local (QSemMap n), E.Throw String, Alg IO ] m
@@ -196,7 +211,8 @@ ccsByQSemC
               '[R.ReaderT (QSemMap n), E.ExceptT String]
               a
               (Either String a)
-ccsByQSemC = (interpretMC (\o -> actionAlg o :#.$ resAlg o) \\$ R.readerC [||M.empty||]) \\$ E.exceptC where
+              Monad
+ccsByQSemC = pipeC @Monad (interpretMC (\o -> actionAlg o :#.$ resAlg o)) (R.readerC [||M.empty||]) \\$ E.exceptC where
   actionAlg
     :: Monad m
     => AlgebraC '[ R.Ask (QSemMap n), R.Local (QSemMap n), E.Throw String, Alg IO ] m

@@ -73,7 +73,7 @@ alternative
   :: forall t f a.
      (forall m. Monad m => Alternative (t m))
   => (forall m. Monad m => (forall a. t m a -> m (f a)))
-  -> Handler '[Empty, Choose] '[] '[t] a (f a)
+  -> Handler '[Empty, Choose] '[] '[t] a (f a) Monad
 alternative run = Handler (runner' run) alternativeAT
 
 -- | The algebra transformer underlying the 'alternative' handler. This uses an
@@ -101,11 +101,11 @@ chooseAlg :: Alternative (t m) => Choose (t m) x -> t m x
 chooseAlg (Choose xs ys) = xs <|> ys
 
 -- | A specialisation of `alternative` to @ListT@
-list :: Handler [Empty, Choose] '[] '[Li.ListT] a [a]
+list :: Handler [Empty, Choose] '[] '[Li.ListT] a [a] Monad
 list = alternative Li.runListT'
 
 -- | A specialisation of `alternative` to @LogicT@.
-logic :: Handler [Empty, Choose] '[] '[Lo.LogicT] a [a]
+logic :: Handler [Empty, Choose] '[] '[Lo.LogicT] a [a] Monad
 logic = alternative Lo.observeAllT
 
 -- | Staged version of `alternative`.
@@ -113,25 +113,25 @@ alternativeC
   :: forall t f a.
      (forall m. Monad m => Alternative (t m))
   => (forall m x. Monad m => CodeQ (t m x -> m (f x)))
-  -> HandlerC '[Empty, Choose] '[] '[t] a (f a)
+  -> HandlerC '[Empty, Choose] '[] '[t] a (f a) Monad
 alternativeC run = HandlerC
   (RunnerC $ \_ -> run)
   alternativeATC
 
 -- | Staged version of `list`
-listC :: HandlerC [Empty, Choose] '[] '[Li.ListT] a [a]
+listC :: HandlerC [Empty, Choose] '[] '[Li.ListT] a [a] Monad
 listC = alternativeC [|| Li.runListT' ||]
 
 -- | Staged version of `logic`
-logicC :: HandlerC [Empty, Choose] '[] '[Lo.LogicT] a [a]
+logicC :: HandlerC [Empty, Choose] '[] '[Lo.LogicT] a [a] Monad
 logicC = alternativeC [|| Lo.observeAllT ||]
 
 
 -- | Translate (scoped) `Choose` operations to (algebraic) `Nondet` operations.
 -- The scopes delimited by `Choose` are ignored.
-chooseByNondet :: Handler '[Choose] '[NondetOr] '[] a a
+chooseByNondet :: Handler '[Choose] '[NondetOr] '[] a a Monad
 chooseByNondet = interpretM1 (\oalg (Choose p q) -> nondetOrM oalg p q)
 
 -- | Translate (algebraic) `Nondet` operations to (scoped) `Choose` operations.
-nondetByChoose :: Handler '[NondetOr] '[Choose] '[] a a
+nondetByChoose :: Handler '[NondetOr] '[Choose] '[] a a Monad
 nondetByChoose = interpretM1 (\oalg (NondetOr p q) -> chooseM oalg (return p) (return q))

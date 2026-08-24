@@ -49,23 +49,23 @@ stateATC = AlgTransC $ \_ -> [|| NT $ putAlg ||] :#$ [|| NT $ getAlg ||] :#$ emp
 -- | The `state` handler deals with stateful operations and
 -- returns the result and final state @s@.
 {-# INLINE state #-}
-state :: s -> Handler [Put s, Get s] '[] '[Strict.StateT s] a (a, s)
+state :: s -> Handler [Put s, Get s] '[] '[Strict.StateT s] a (a, s) Monad
 state s = Handler (runner' $ flip Strict.runStateT s) stateAT
 
 -- | The `state_` handler deals with stateful operations and silently
 -- discards the final state.
 {-# INLINE state_ #-}
-state_ :: s -> Handler [Put s, Get s] '[] '[Strict.StateT s] a a
+state_ :: s -> Handler [Put s, Get s] '[] '[Strict.StateT s] a a Monad
 state_ s = Handler (runner' $ flip Strict.evalStateT s) stateAT
 
 -- Handlers for lightweight staging
 
-stateC :: CodeQ s -> HandlerC [Put s, Get s] '[] '[Strict.StateT s] a (a, s)
+stateC :: CodeQ s -> HandlerC [Put s, Get s] '[] '[Strict.StateT s] a (a, s) Monad
 stateC cs = HandlerC
   (RunnerC $ \_ -> [|| flip Strict.runStateT $$cs ||])
   (AlgTransC $ \_ -> [|| NT $ putAlg ||] :#$ [|| NT $ getAlg ||] :#$ emptyAlgC)
 
-stateC_ :: CodeQ s -> HandlerC [Put s, Get s] '[] '[Strict.StateT s] a a
+stateC_ :: CodeQ s -> HandlerC [Put s, Get s] '[] '[Strict.StateT s] a a Monad
 stateC_ cs = HandlerC
   (RunnerC $ \_ -> [|| flip Strict.evalStateT $$cs ||])
   (AlgTransC $ \_ -> [|| NT $ putAlg ||] :#$ [|| NT $ getAlg ||] :#$ emptyAlgC)

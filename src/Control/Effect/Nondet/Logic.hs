@@ -56,21 +56,21 @@ onceAlg (Once p) = L.once p
 
 -- | The `nondet` handler transforms nondeterministic effects t`Empty` and t`Choose`
 -- into the t`LogicT` monad transformer, which collects all possible results.
-nondet :: Handler [Empty, NondetOr] '[] '[LogicT] a [a]
+nondet :: Handler [Empty, NondetOr] '[] '[LogicT] a [a] Monad
 nondet = handler' observeAllT (emptyAlg :#. nondetOrAlg)
 
 -- | This handler additionally handles t`Once` and the scoped operation `Choose` (the
 -- `Alternative` instance on t`Prog` uses `Choose`).
-backtrack :: Handler [Empty, Choose, NondetOr, Once] '[] '[LogicT] a [a]
+backtrack :: Handler [Empty, Choose, NondetOr, Once] '[] '[LogicT] a [a] Monad
 backtrack = handler' observeAllT (emptyAlg :# chooseAlg :# nondetOrAlg :#. onceAlg)
 
 -- | A variant of `nondet` that additionally handles t`Choose`.
-nondet' :: Handler [Empty, Choose, NondetOr] '[] '[LogicT] a [a]
+nondet' :: Handler [Empty, Choose, NondetOr] '[] '[LogicT] a [a] Monad
 nondet' = handler' observeAllT (emptyAlg :# chooseAlg :#. nondetOrAlg)
 
 -- | A variant of `backtrack` that does not handle t`Choose` but still
 -- supports backtracking.
-backtrack' :: Handler [Empty, NondetOr, Once] '[] '[LogicT] a [a]
+backtrack' :: Handler [Empty, NondetOr, Once] '[] '[LogicT] a [a] Monad
 backtrack' = handler' observeAllT (emptyAlg :# nondetOrAlg :#. onceAlg)
 
 {-# INLINE nondetAT #-}
@@ -88,13 +88,13 @@ nondetATC = AlgTransC $ \_ ->
   [|| NT emptyAlg ||] :#$ [|| NT nondetOrAlg ||] :#$ emptyAlgC
 
 -- | Staged version of `nondet`.
-nondetC :: HandlerC [Empty, NondetOr] '[] '[LogicT] a [a]
+nondetC :: HandlerC [Empty, NondetOr] '[] '[LogicT] a [a] Monad
 nondetC = HandlerC
   (RunnerC $ \_ -> [|| observeAllT ||])
   nondetATC
 
 -- | Staged version of `backtrack`.
-backtrackC :: HandlerC [Empty, Choose, NondetOr, Once] '[] '[LogicT] a [a]
+backtrackC :: HandlerC [Empty, Choose, NondetOr, Once] '[] '[LogicT] a [a] Monad
 backtrackC = HandlerC
   (RunnerC $ \_ -> [|| observeAllT ||])
   (AlgTransC $ \_ ->
@@ -105,7 +105,7 @@ backtrackC = HandlerC
     emptyAlgC)
 
 -- | Staged version of `nondet'`.
-nondetC' :: HandlerC [Empty, Choose, NondetOr] '[] '[LogicT] a [a]
+nondetC' :: HandlerC [Empty, Choose, NondetOr] '[] '[LogicT] a [a] Monad
 nondetC' = HandlerC
   (RunnerC $ \_ -> [|| observeAllT ||])
   (AlgTransC $ \_ ->
@@ -115,7 +115,7 @@ nondetC' = HandlerC
     emptyAlgC)
 
 -- | Staged version of `backtrack'`.
-backtrackC' :: HandlerC [Empty, NondetOr, Once] '[] '[LogicT] a [a]
+backtrackC' :: HandlerC [Empty, NondetOr, Once] '[] '[LogicT] a [a] Monad
 backtrackC' = HandlerC
   (RunnerC $ \_ -> [|| observeAllT ||])
   (AlgTransC $ \_ ->

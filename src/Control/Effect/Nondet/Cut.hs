@@ -47,11 +47,11 @@ cutListAT :: AlgTrans [Empty, Choose, NondetOr, CutFail, CutCall] '[] '[CutListT
 cutListAT = algTrans' cutListAlg
 
 -- | A handler for the t`CutListT` monad transformer.
-cutList :: Handler [Empty, Choose, NondetOr, CutFail, CutCall] '[] '[CutListT] a [a]
+cutList :: Handler [Empty, Choose, NondetOr, CutFail, CutCall] '[] '[CutListT] a [a] Monad
 cutList = handler' fromCutListT cutListAlg
 
 -- | A handler for the @Once@ effect using @CutCall@ and @CutFail@.
-onceCut :: Handler '[Once] '[CutCall, CutFail, Empty, Choose] '[] a a
+onceCut :: Handler '[Once] '[CutCall, CutFail, Empty, Choose] '[] a a Monad
 onceCut = interpretM onceCutAlg
 
 -- | Transforming the operation @Once@ to @CutCall@, @CutFail@, and @Choose@.
@@ -70,5 +70,5 @@ onceCutAlg oalg = singAlg $ \(Once p) -> cutCallM oalg $
      return x
 
 -- | A combined handler for @Once@, @Empty@, @Choose@, @CutFail@, and @CutCall@ effects.
-onceNondet :: Handler '[Once, Empty, Choose, NondetOr, CutFail, CutCall] '[] '[CutListT] a [a]
+onceNondet :: Handler '[Once, Empty, Choose, NondetOr, CutFail, CutCall] '[] '[CutListT] a [a] Monad
 onceNondet = onceCut |> cutList
