@@ -57,6 +57,7 @@ module Control.Effect
   , runner'
   , (<:)
   , fromRunner
+  , fromAT
   , identity
   , comp
   , weaken
