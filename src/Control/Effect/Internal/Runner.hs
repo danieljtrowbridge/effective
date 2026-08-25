@@ -23,6 +23,7 @@ import Data.Kind
 
 import Control.Effect.Internal.Algebra
 import Control.Effect.Internal.AlgTrans.Type
+import Control.Effect.Internal.Constraint
 import Control.Effect.Internal.Forward
 import Language.Haskell.TH hiding (Type)
 import Language.Haskell.TH.Syntax (TExp (..))

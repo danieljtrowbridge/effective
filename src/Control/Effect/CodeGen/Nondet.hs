@@ -13,7 +13,7 @@ module Control.Effect.CodeGen.Nondet (pushAT, pushWithUpAT, pushGen, upPush) whe
 
 import Control.Effect
 import Control.Effect.Internal.AlgTrans
-import Control.Effect.Internal.AlgTrans.Type
+import Control.Effect.Internal.Constraint
 import Control.Effect.Family.Algebraic
 import Control.Effect.Family.Scoped
 import Control.Effect.CodeGen.Gen

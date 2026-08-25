@@ -44,6 +44,7 @@ module Control.Effect.Internal.Handler where
 import Control.Effect.Internal.Algebra
 import Control.Effect.Internal.AlgTrans
 import Control.Effect.Internal.AlgTrans.Type
+import Control.Effect.Internal.Constraint
 import Control.Effect.Internal.Runner
 import Control.Effect.Internal.Prog
 import Control.Effect.Internal.Forward

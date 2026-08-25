@@ -20,6 +20,7 @@ import Data.Proxy
 
 import Control.Effect.Internal.Algebra
 import Control.Effect.Internal.AlgTrans.Type
+import Control.Effect.Internal.Constraint
 import Control.Effect.Internal.Prog ( Prog, eval )
 import Control.Effect.Internal.Forward
 

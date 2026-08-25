@@ -32,7 +32,7 @@ import Data.Kind ( Type )
 import Data.HFunctor
 import Data.Iso
 import Control.Effect
-import Control.Effect.Internal.AlgTrans.Type
+import Control.Effect.Internal.Constraint
 
 import Control.Monad.Trans.Except
 import Control.Monad.Trans.Maybe

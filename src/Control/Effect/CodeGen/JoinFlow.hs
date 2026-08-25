@@ -40,7 +40,7 @@ called @join@.
 module Control.Effect.CodeGen.JoinFlow where
 
 import Control.Effect
-import Control.Effect.Internal.AlgTrans.Type
+import Control.Effect.Internal.Constraint
 import Control.Effect.CodeGen.Operations
 import Control.Effect.CodeGen.Split
 import Control.Effect.CodeGen.Down

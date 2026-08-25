@@ -29,6 +29,7 @@ module Control.Effect.Internal.Forward
 
 import Control.Effect.Internal.AlgTrans.Type
 import Control.Effect.Internal.Algebra
+import Control.Effect.Internal.Constraint
 import Language.Haskell.TH (CodeQ)
 
 import Data.Kind
