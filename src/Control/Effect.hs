@@ -92,6 +92,9 @@ module Control.Effect
   , passAT
   , generalFuseAT
 
+  -- * Carrier constraints
+  , TruthC
+  , AndC
 
   -- * Evaluation
   , eval
@@ -135,6 +138,7 @@ import Control.Effect.Internal.Handler
 import Control.Effect.Internal.Runner
 import Control.Effect.Internal.AlgTrans
 import Control.Effect.Internal.AlgTrans.Type
+import Control.Effect.Internal.Constraint
 import Control.Effect.Internal.Forward
 import Control.Effect.WithName
 import Control.Effect.Internal.TH
